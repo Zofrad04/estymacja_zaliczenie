@@ -8,14 +8,53 @@
 
 int main()
 {
-    //odczytanie
+
+    std::string wybor;
+
+    std::cout << "Ktora estymacje chcesz wybrac: a) estymacje plaszczyzny, czy b) estymacje transformacji izometrycznej?\n";
+    std::cin >> wybor;
+
+    while(wybor!="a" && wybor!="b")
+    {
+        std::cout <<"Wybierz prawidlowa opcje!\n";
+        std::cin >> wybor;
+    }
+
+
     const std::filesystem::path sourceDir{std::filesystem::path(__FILE__).parent_path()};
-    const std::filesystem::path pathToSurface{sourceDir / "plaszczyzna.txt"};
-    const auto surface {geometry::readPointsIn3DFromFile(pathToSurface)};
-    std::cout << surface.size() << std::endl;
+
+    if(wybor=="a")
+    {
+        std::string nazwaSurface;
+        std::cout << "Podaj nazwe pliku:\n";
+        std::cin >> nazwaSurface;
 
 
+        const std::filesystem::path pathToSurface{sourceDir / nazwaSurface};
+        const auto surface {geometry::readPointsIn3DFromFile(pathToSurface)};
+        std::cout << surface.size() << std::endl;
 
+
+    }
+    else
+    {
+        std::string nazwaSource;
+        std::cout << "Podaj nazwe pliku source:\n";
+        std::cin >> nazwaSource;
+
+        std::string nazwaTarget;
+        std::cout << "Podaj nazwe pliku target:\n";
+        std::cin >> nazwaTarget;
+
+        const std::filesystem::path pathToSource{sourceDir / nazwaSource};
+        const auto source {geometry::readPointsIn3DFromFile(pathToSource)};
+        std::cout << source.size() << std::endl;
+
+        const std::filesystem::path pathToTarget{sourceDir / nazwaTarget};
+        const auto target {geometry::readPointsIn3DFromFile(pathToTarget)};
+        std::cout << target.size() << std::endl;
+
+    }
 
 
 

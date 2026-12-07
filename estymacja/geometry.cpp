@@ -36,8 +36,7 @@ std::vector<std::vector<double>> readDataOfPoints(const std::filesystem::path& p
         throw std::runtime_error("Fatal Error. Could not open the point file.");
     }
 
-    std::string header;
-    std::getline(file, header, '\n');
+
 
     std::vector<std::vector<double>> coordinatesOfAllPoints;
     coordinatesOfAllPoints.reserve(1024);
@@ -52,7 +51,7 @@ std::vector<std::vector<double>> readDataOfPoints(const std::filesystem::path& p
         std::istringstream dataRecord{line};
         std::vector<double> pointData;
 
-        for (std::string entry; std::getline(dataRecord, entry, ',');)
+        for (std::string entry; std::getline(dataRecord, entry, ' ');)
         {
             if (entry.find_first_not_of(" \t\r\n") == std::string::npos)
             {
