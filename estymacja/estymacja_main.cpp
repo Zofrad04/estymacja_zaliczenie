@@ -3,6 +3,7 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <Eigen/Dense>
 
 #include "geometry.hpp"
 
@@ -29,10 +30,18 @@ int main()
         std::cout << "Podaj nazwe pliku:\n";
         std::cin >> nazwaSurface;
 
-
+        //wczytanie punktow z pliku
         const std::filesystem::path pathToSurface{sourceDir / nazwaSurface};
         const auto surface {geometry::readPointsIn3DFromFile(pathToSurface)};
         std::cout << surface.size() << std::endl;
+
+        // ESTYMACJA PLASZCZYZNY
+        // zamiana wektora na macierz Eigen
+        Eigen::Matrix3Xd mat(3, surface.size());
+        for (size_t i = 0; i < surface.size(); ++i) {
+            mat.col(i) << surface[i].x, surface[i].y, surface[i].z;
+        }
+        //std::cout << "Wspolrzedne punktow powierzchni:\n" << mat << std::endl;
 
 
     }

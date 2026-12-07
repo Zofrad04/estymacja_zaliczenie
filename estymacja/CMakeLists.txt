@@ -6,3 +6,4 @@ estymacja_main.cpp geometry.cpp)
 
 set_property(TARGET estymacja PROPERTY CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+target_include_directories(estymacja PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/eigen-3.4.0")
