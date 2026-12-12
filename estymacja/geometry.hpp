@@ -26,6 +26,15 @@ struct PlaneEstimationResult
     std::vector<double> residuals{};
 };
 
+struct IsometricTransformationResult
+{
+    Eigen::Matrix4d transformationMatrix{Eigen::Matrix4d::Identity()};
+    double tx{0.0}, ty{0.0}, tz{0.0};
+    double roll{0.0}, pitch{0.0}, yaw{0.0};
+    double rms{0.0};
+    std::vector<double> residuals{};
+};
+
 using PointsIn3D = std::vector<Point3d>;
 
 PointsIn3D readPointsIn3DFromFile(const std::filesystem::path pathToFile);
@@ -33,6 +42,7 @@ std::vector<std::vector<double>> readDataOfPoints(const std::filesystem::path& p
 
 Eigen::Matrix3Xd pointsToEigenMatrix(const PointsIn3D& points);
 std::optional<PlaneEstimationResult> estimatePlaneSVD(const PointsIn3D& points);
+std::optional<IsometricTransformationResult> estimateIsometricTransformation(const PointsIn3D& sourcePoints, const PointsIn3D& targetPoints);
 
 
 

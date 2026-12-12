@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <Eigen/Dense>
+#include <Eigen/Geometry>
 #include <iomanip>
 
 #include "geometry.hpp"
@@ -99,10 +100,18 @@ int main()
 
 
         // ESTYMACJA TRANSFORMACJI IZOMETRYCZNEJ
+        const auto isometricResult{geometry::estimateIsometricTransformation(source, target)};
+        if (!isometricResult.has_value())
+        {
+            std::cout << "Za malo punktow do estymacji transformacji izometrycznej (minimum 3)\n";
+            return EXIT_FAILURE;
+        }
 
-
-
-
+        const auto& result{isometricResult.value()};
+        std::cout << std::fixed << std::setprecision(6);
+        std::cout << "Translacja:\ntx = " << result.tx << ", ty = " << result.ty << ", tz = " << result.tz << "\n";
+        std::cout << "Rotacja [°]:\nroll = " << result.roll << ", pitch = " << result.pitch << ", yaw = " << result.yaw << "\n";
+        std::cout << "RMS = " << result.rms << "\n";
 
 
         //zapis do pliku wyjściowego
@@ -115,10 +124,24 @@ int main()
         std::ofstream outFile{outputPath, std::ios::out | std::ios::trunc};
         if (outFile.is_open())
         {
+            outFile << std::fixed << std::setprecision(6);
+            outFile << "tx = " << result.tx << "\n";
+            outFile << "ty = " << result.ty << "\n";
+            outFile << "tz = " << result.tz << "\n";
+            outFile << "roll [°] = " << result.roll << "\n";
+            outFile << "pitch [°]= " << result.pitch << "\n";
+            outFile << "yaw [°]= " << result.yaw << "\n";
+            outFile << "RMS = " << result.rms << "\n\n";
 
+            outFile << "Wartosci odchylek:\n";
+            for (std::size_t i{0}; i<result.residuals.size(); ++i)
+            {
+                outFile << "Punkt " << i+1 << ": " << result.residuals[i] << "\n";
+            }
+
+            outFile.close();
+            std::cout << "Zapisano wyniki do pliku: " << outputPath << "\n";
         }
-        outFile.close();
-        std::cout << "Zapisano wyniki do pliku: " << outputPath << "\n";
 
     }
 

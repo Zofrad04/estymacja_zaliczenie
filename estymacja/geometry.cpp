@@ -138,7 +138,60 @@ std::optional<PlaneEstimationResult> estimatePlaneSVD(const PointsIn3D& points)
 
 // PRZYKŁAD B
 
+std::optional<IsometricTransformationResult> estimateIsometricTransformation(const PointsIn3D& sourcePoints, const PointsIn3D& targetPoints)
+{
+    // sprawdzenie, czy można wyznaczyć transformację izometryczną
+    if (sourcePoints.size()<3 || targetPoints.size()<3)
+    {
+        return std::nullopt;
+    }
 
+    if (sourcePoints.size() != targetPoints.size())
+    {
+        return std::nullopt;
+    }
+    
+    // Zmiana wektorów na macierz Eigen 
+    const Eigen::Matrix3Xd sourceMatrix{pointsToEigenMatrix(sourcePoints)};
+    const Eigen::Matrix3Xd targetMatrix{pointsToEigenMatrix(targetPoints)};
 
+    // Estymacja transformacji izometrycznej metodą Umeyamy
+    const Eigen::Matrix4d transform{Eigen::umeyama(sourceMatrix, targetMatrix, false)};
+    
+    // Wyodrębnienie macierzy rotacji i wektora translacji
+    const Eigen::Matrix3d rotation{transform.block<3, 3>(0, 0)};
+    const Eigen::Vector3d translation{transform.block<3, 1>(0, 3)};
+    
+    // Wyznaczenie kątów Eulera w kolejności ZYX (roll, pitch, yaw) w kątach
+    const Eigen::Vector3d eulerAngles{rotation.canonicalEulerAngles(2, 1, 0) * (180.0 / EIGEN_PI)};
+    
+    // Utworzenie wektora na odchyłki 0 - od razu rezerwacja miejsca w pamięci
+    std::vector<double> residuals{};
+    residuals.reserve(sourcePoints.size());
 
+    // Wyliczenie odchyłek
+    double sumSquaredResiduals{0.0};
+    for (Eigen::Index i{0}; i<sourceMatrix.cols(); ++i)
+    {
+        const Eigen::Vector3d transformedPoint{rotation * sourceMatrix.col(i) + translation};
+        const double residual{(transformedPoint - targetMatrix.col(i)).norm()};
+        residuals.push_back(residual);
+        sumSquaredResiduals += residual * residual;
+    }
+
+    const double rms{std::sqrt(sumSquaredResiduals / sourcePoints.size())};
+
+    return IsometricTransformationResult{
+        transform,
+        translation.x(),
+        translation.y(),
+        translation.z(),
+        eulerAngles[2],
+        eulerAngles[1],
+        eulerAngles[0],
+        rms,
+        std::move(residuals)
+    };
+
+}
 }
