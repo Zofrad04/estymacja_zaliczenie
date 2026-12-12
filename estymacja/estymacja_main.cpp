@@ -4,45 +4,78 @@
 #include <filesystem>
 #include <fstream>
 #include <Eigen/Dense>
+#include <iomanip>
 
 #include "geometry.hpp"
 
 int main()
 {
 
-    std::string wybor;
+    std::string choice;
 
     std::cout << "Ktora estymacje chcesz wybrac: a) estymacje plaszczyzny, czy b) estymacje transformacji izometrycznej?\n";
-    std::cin >> wybor;
+    std::cin >> choice;
 
-    while(wybor!="a" && wybor!="b")
+    while(choice!="a" && choice!="b")
     {
         std::cout <<"Wybierz prawidlowa opcje!\n";
-        std::cin >> wybor;
+        std::cin >> choice;
     }
 
 
     const std::filesystem::path sourceDir{std::filesystem::path(__FILE__).parent_path()};
 
-    if(wybor=="a")
+    if(choice=="a")
     {
-        std::string nazwaSurface;
+        std::string surfaceFileName{};
         std::cout << "Podaj nazwe pliku:\n";
-        std::cin >> nazwaSurface;
+        std::cin >> surfaceFileName;
 
         //wczytanie punktow z pliku
-        const std::filesystem::path pathToSurface{sourceDir / nazwaSurface};
+        const std::filesystem::path pathToSurface{sourceDir / surfaceFileName};
         const auto surface {geometry::readPointsIn3DFromFile(pathToSurface)};
-        std::cout << surface.size() << std::endl;
+        std::cout << "Wczytano: " << surface.size() << " punktow\n";
 
         // ESTYMACJA PLASZCZYZNY
-        // zamiana wektora na macierz Eigen
-        Eigen::Matrix3Xd mat(3, surface.size());
-        for (size_t i = 0; i < surface.size(); ++i) {
-            mat.col(i) << surface[i].x, surface[i].y, surface[i].z;
+        const auto planeResult{geometry::estimatePlaneSVD(surface)};
+        if (!planeResult.has_value())
+        {
+            std::cout << "Za malo punktow do estymacji plaszczyzny (minimum 3)\n";
+            return EXIT_FAILURE;
         }
-        //std::cout << "Wspolrzedne punktow powierzchni:\n" << mat << std::endl;
 
+        const auto& result{planeResult.value()};
+        std::cout << std::fixed << std::setprecision(6);
+        std::cout << "A = " << result.a << ", B = " << result.b << ", C = " << result.c << ", D = " << result.d << "\n";
+        std::cout << "RMS = " << result.rms << "\n";
+
+
+        //zapis do pliku wyjściowego
+        std::string outputFileName{};
+
+        std::cout << "Nazwa pliku wyjsciowego:\n";
+        std::cin >> outputFileName;
+
+        const std::filesystem::path outputPath{sourceDir / outputFileName};
+        std::ofstream outFile{outputPath, std::ios::out | std::ios::trunc};
+        if (outFile.is_open())
+        {
+            outFile << std::fixed << std::setprecision(6);
+            outFile << "A = " << result.a << "\n";
+            outFile << "B = " << result.b << "\n";
+            outFile << "C = " << result.c << "\n";
+            outFile << "D = " << result.d << "\n";
+            outFile << "RMS = " << result.rms << "\n\n";
+
+            outFile << "Wartosci odchylek:\n";
+            for (std::size_t i{0}; i<result.residuals.size(); ++i)
+            {
+                outFile << "Punkt " << i+1 << ": " << result.residuals[i] << "\n";
+            }
+
+            outFile.close();
+            std::cout << "Zapisano wyniki do pliku: " << outputPath << "\n";
+        }
 
     }
     else
@@ -55,43 +88,39 @@ int main()
         std::cout << "Podaj nazwe pliku target:\n";
         std::cin >> nazwaTarget;
 
+        //wczytanie punktow z plików
         const std::filesystem::path pathToSource{sourceDir / nazwaSource};
         const auto source {geometry::readPointsIn3DFromFile(pathToSource)};
-        std::cout << source.size() << std::endl;
+        std::cout << "Wczytano: " << source.size() << " punktow zrodla\n";
 
         const std::filesystem::path pathToTarget{sourceDir / nazwaTarget};
         const auto target {geometry::readPointsIn3DFromFile(pathToTarget)};
-        std::cout << target.size() << std::endl;
+        std::cout << "Wczytano: " << target.size() << " punktow celu\n";
+
+
+        // ESTYMACJA TRANSFORMACJI IZOMETRYCZNEJ
+
+
+
+
+
+
+        //zapis do pliku wyjściowego
+        std::string outputFileName{};
+
+        std::cout << "Nazwa pliku wyjsciowego:\n";
+        std::cin >> outputFileName;
+
+        const std::filesystem::path outputPath{sourceDir / outputFileName};
+        std::ofstream outFile{outputPath, std::ios::out | std::ios::trunc};
+        if (outFile.is_open())
+        {
+
+        }
+        outFile.close();
+        std::cout << "Zapisano wyniki do pliku: " << outputPath << "\n";
 
     }
 
-
-
-
-
-    // wyniki i raport
-    const std::filesystem::path outputPath{sourceDir / "wyniki.txt"};
-    std::ofstream outFile{outputPath, std::ios::out | std::ios::trunc};
-
-    // if (outFile.is_open())
-    // {
-    //     outFile << "PARAMETRY REGRESJI LINIOWEJ\n";
-    //     outFile << "Slope (a): " << a << "\n";
-    //     outFile << "Intercept (b): " << b << "\n";
-    //     outFile << "RMSE: " << rmse << "\n\n";
-
-    //     outFile << "WARTOSCI ODCHYLEK\n";
-    //     for (size_t i = 0; i < odleglosci.size(); ++i)
-    //     {
-    //         outFile << "Punkt " << i + 1 << ": " << odleglosci[i] << "\n";
-    //     }
-
-    //     outFile.close();
-    //     std::cout << "Zapisano wyniki do pliku: " << outputPath << std::endl;
-    // }
-    // else
-    // {
-    //     std::cerr << "Nie udalo sie otworzyc pliku do zapisu!" << std::endl;
-    // }
     return EXIT_SUCCESS;
 }

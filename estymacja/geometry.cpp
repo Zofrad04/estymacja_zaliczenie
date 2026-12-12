@@ -4,9 +4,11 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <cmath>
 
 namespace geometry
 {
+
 PointsIn3D readPointsIn3DFromFile(const std::filesystem::path pathToFile)
 {
     PointsIn3D points;
@@ -23,6 +25,7 @@ PointsIn3D readPointsIn3DFromFile(const std::filesystem::path pathToFile)
     return points;
 }
 
+
 std::vector<std::vector<double>> readDataOfPoints(const std::filesystem::path& pathToFile)
 {
     if (!std::filesystem::exists(pathToFile))
@@ -35,8 +38,6 @@ std::vector<std::vector<double>> readDataOfPoints(const std::filesystem::path& p
     {
         throw std::runtime_error("Fatal Error. Could not open the point file.");
     }
-
-
 
     std::vector<std::vector<double>> coordinatesOfAllPoints;
     coordinatesOfAllPoints.reserve(1024);
@@ -70,5 +71,74 @@ std::vector<std::vector<double>> readDataOfPoints(const std::filesystem::path& p
     coordinatesOfAllPoints.shrink_to_fit();
     return coordinatesOfAllPoints;
 }
+
+
+
+
+Eigen::Matrix3Xd pointsToEigenMatrix(const PointsIn3D& points)
+{
+    Eigen::Matrix3Xd mat(3, points.size());
+    for (size_t i = 0; i < points.size(); ++i) {
+        mat.col(i) << points[i].x,points[i].y, points[i].z;
+    }
+    return mat;
+}
+
+
+
+// PRZYKŁAD A  
+
+std::optional<PlaneEstimationResult> estimatePlaneSVD(const PointsIn3D& points)
+{
+    // sprawdzenie, czy można wyznaczyć płaszczyznę
+    if (points.size()<3)
+    {
+        return std::nullopt;
+    }
+    
+    // Zmiana wektora na macierz Eigen 
+    const Eigen::Matrix3Xd pointsMatrix{pointsToEigenMatrix(points)};
+
+    // Wyznaczenie środka ciężkości i wycentrowanie punktów
+    const Eigen::Vector3d centroid{pointsMatrix.rowwise().mean()};
+    const Eigen::Matrix3Xd centeredPoints{pointsMatrix.colwise() - centroid};    //różnica punktów i centroidu
+
+    // Wyznaczenie wektora normalnego przy pomocy SVD
+    const Eigen::JacobiSVD<Eigen::Matrix3Xd> svd{centeredPoints, Eigen::ComputeFullU};
+    const Eigen::Vector3d normal{svd.matrixU().col(2)};
+
+    // Parametr d - iloczyn skalarny, wzór ogólny płaszczyzny
+    const double d{-normal.dot(centroid)};
+
+    // Utworzenie wektora na odchyłki 0 - od razu rezerwacja miejsca w pamięci
+    std::vector<double> residuals{};
+    residuals.reserve(points.size());
+
+    // Wyliczenie odchyłek
+    double sumSquaredResiduals{0.0};
+    for (Eigen::Index i{0}; i<pointsMatrix.cols(); ++i)
+    {
+        const double residual{normal.dot(pointsMatrix.col(i)) + d};
+        residuals.push_back(residual);
+        sumSquaredResiduals += residual * residual;
+    }
+
+    const double rms{std::sqrt(sumSquaredResiduals / points.size())};
+
+    return PlaneEstimationResult{
+        normal.x(),
+        normal.y(),
+        normal.z(),
+        d,
+        rms,
+        std::move(residuals)
+    };
+}
+
+
+// PRZYKŁAD B
+
+
+
 
 }
